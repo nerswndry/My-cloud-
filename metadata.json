@@ -1,0 +1,6 @@
+{
+  "name": "MyCloud",
+  "description": "Personal cloud storage, file manager, and media gallery with expandable storage providers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

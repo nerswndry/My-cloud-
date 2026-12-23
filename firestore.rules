@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptTimestamp(data, field) {
+      return !(field in data) || (data[field] is timestamp && data[field] <= request.time);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() <= 160 &&
+        isOptString(data, 'photoUrl', 500) &&
+        data.targetCapacityBytes is int && data.targetCapacityBytes >= 0 && data.targetCapacityBytes <= 10995116277760 &&
+        data.darkThemeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        data.appLockEnabled is bool &&
+        data.biometricEnabled is bool &&
+        (!('autoLockSeconds' in data) || (data.autoLockSeconds is int && data.autoLockSeconds >= 0 && data.autoLockSeconds <= 86400)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFolder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.parentFolderId is string && data.parentFolderId.size() >= 1 && data.parentFolderId.size() <= 128 &&
+        data.path is string && data.path.size() >= 1 && data.path.size() <= 500 &&
+        data.favorite is bool &&
+        data.trashed is bool &&
+        isOptBool(data, 'privateFolder') &&
+        isOptString(data, 'passwordHash', 128) &&
+        isOptString(data, 'passwordSalt', 64) &&
+        isOptTimestamp(data, 'trashedAt') &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.folderId is string && data.folderId.size() >= 1 && data.folderId.size() <= 128 &&
+        data.category in ['PHOTOS', 'VIDEOS', 'MUSIC', 'DOCUMENTS', 'APK', 'MOVIES', 'OTHER'] &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 1099511627776 &&
+        data.sha256Hash is string && data.sha256Hash.size() <= 64 &&
+        data.providerId is string && data.providerId.size() >= 1 && data.providerId.size() <= 128 &&
+        isOptString(data, 'storageProvider', 64) &&
+        isOptString(data, 'storageAccountId', 128) &&
+        isOptString(data, 'providerFileId', 256) &&
+        isOptString(data, 'providerFilePath', 500) &&
+        isOptString(data, 'remoteUrl', 1000) &&
+        isOptString(data, 'thumbnailUrl', 1000) &&
+        isOptString(data, 'localCachePath', 1000) &&
+        (!('width' in data) || (data.width is int && data.width >= 0 && data.width <= 100000)) &&
+        (!('height' in data) || (data.height is int && data.height >= 0 && data.height <= 100000)) &&
+        (!('durationMs' in data) || (data.durationMs is int && data.durationMs >= 0)) &&
+        data.storageVerified is bool &&
+        data.originalUncompressed is bool &&
+        data.favorite is bool &&
+        data.trashed is bool &&
+        isOptBool(data, 'hidden') &&
+        data.playbackPositionMs is int && data.playbackPositionMs >= 0 &&
+        isOptTimestamp(data, 'lastOpenedAt') &&
+        isOptTimestamp(data, 'trashedAt') &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProvider(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        (!('accountRole' in data) || data.accountRole in ['DEFAULT', 'EXTRA', 'DEVICE']) &&
+        data.providerType in ['IMAGEKIT', 'CLOUD_S3', 'GOOGLE_DRIVE', 'CUSTOM_PROXY', 'DEVICE_VAULT'] &&
+        isOptString(data, 'endpointUrl', 500) &&
+        isOptString(data, 'publicKey', 200) &&
+        isOptBool(data, 'hasPrivateKey') &&
+        data.verifiedCapacityBytes is int && data.verifiedCapacityBytes >= 0 && data.verifiedCapacityBytes <= 10995116277760 &&
+        data.usedBytes is int && data.usedBytes >= 0 && data.usedBytes <= 10995116277760 &&
+        (!('fileCount' in data) || (data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 10000000)) &&
+        data.enabled is bool &&
+        data.verified is bool &&
+        data.status in ['CONNECTED', 'NEEDS_CONFIG', 'EXHAUSTED', 'UNAVAILABLE', 'DISCONNECTED'] &&
+        data.priority is int && data.priority >= 0 && data.priority <= 100 &&
+        isOptTimestamp(data, 'lastSyncedAt') &&
+        isOptString(data, 'lastError', 400) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidShare(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.fileId is string && data.fileId.size() >= 1 && data.fileId.size() <= 128 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.shareToken is string && data.shareToken.size() >= 16 && data.shareToken.size() <= 128 &&
+        isOptString(data, 'shareUrl', 1000) &&
+        data.passwordProtected is bool &&
+        isOptString(data, 'passwordHash', 128) &&
+        data.readOnly is bool &&
+        data.revoked is bool &&
+        (!('expiresAt' in data) || data.expiresAt is timestamp) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransfer(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.fileId is string && data.fileId.size() <= 128 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        isOptString(data, 'mimeType', 120) &&
+        isOptString(data, 'thumbnailUrl', 1000) &&
+        isOptString(data, 'localCachePath', 1000) &&
+        isOptString(data, 'sourceUriString', 1000) &&
+        isOptString(data, 'targetFolderId', 128) &&
+        data.direction in ['UPLOAD', 'DOWNLOAD'] &&
+        data.providerId is string && data.providerId.size() <= 128 &&
+        isOptString(data, 'accountName', 80) &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 1099511627776 &&
+        data.status in ['COMPLETED', 'FAILED', 'PENDING', 'IN_PROGRESS', 'CANCELLED'] &&
+        isOptString(data, 'errorMessage', 300) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRecent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.fileId is string && data.fileId.size() >= 1 && data.fileId.size() <= 128 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        isOptString(data, 'category', 32) &&
+        isOptString(data, 'mimeType', 120) &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 1099511627776 &&
+        data.activityType in ['OPENED', 'UPLOADED', 'DOWNLOADED'] &&
+        isOptString(data, 'storageAccountId', 128) &&
+        isOptString(data, 'localCachePath', 1000) &&
+        isOptString(data, 'thumbnailUrl', 1000) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // Owner-private user profile
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'email', 'targetCapacityBytes', 'darkThemeMode', 'appLockEnabled', 'biometricEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'targetCapacityBytes', 'darkThemeMode', 'appLockEnabled', 'biometricEnabled', 'autoLockSeconds', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'targetCapacityBytes', 'darkThemeMode', 'appLockEnabled', 'biometricEnabled', 'autoLockSeconds', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Private nested folders (with optional password-protected lock)
+      match /folders/{folderId} {
+        allow get: if isOwner(userId) && isValidId(folderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(folderId) &&
+          incoming().keys().hasAll(['userId', 'name', 'parentFolderId', 'path', 'favorite', 'trashed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'parentFolderId', 'path', 'favorite', 'trashed', 'privateFolder', 'passwordHash', 'passwordSalt', 'trashedAt', 'createdAt', 'updatedAt']) &&
+          isValidFolder(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(folderId) &&
+          isValidFolder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'parentFolderId', 'path', 'favorite', 'trashed', 'privateFolder', 'passwordHash', 'passwordSalt', 'trashedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(folderId);
+      }
+
+      // Permanent file-to-account mappings
+      match /files/{fileId} {
+        allow get: if isOwner(userId) && isValidId(fileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(fileId) &&
+          incoming().keys().hasAll(['userId', 'name', 'folderId', 'category', 'mimeType', 'sizeBytes', 'sha256Hash', 'providerId', 'storageVerified', 'originalUncompressed', 'favorite', 'trashed', 'playbackPositionMs', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'folderId', 'category', 'mimeType', 'sizeBytes', 'sha256Hash', 'providerId', 'storageProvider', 'storageAccountId', 'providerFileId', 'providerFilePath', 'remoteUrl', 'thumbnailUrl', 'localCachePath', 'width', 'height', 'durationMs', 'storageVerified', 'originalUncompressed', 'favorite', 'trashed', 'hidden', 'playbackPositionMs', 'lastOpenedAt', 'trashedAt', 'createdAt', 'updatedAt']) &&
+          isValidFile(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(fileId) &&
+          isValidFile(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'folderId', 'category', 'providerId', 'storageProvider', 'storageAccountId', 'providerFileId', 'providerFilePath', 'remoteUrl', 'thumbnailUrl', 'localCachePath', 'storageVerified', 'favorite', 'trashed', 'hidden', 'playbackPositionMs', 'lastOpenedAt', 'trashedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(fileId);
+      }
+
+      // Default & Extra ImageKit account metadata (private API keys strictly forbidden here)
+      match /providers/{providerId} {
+        allow get: if isOwner(userId) && isValidId(providerId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(providerId) &&
+          incoming().keys().hasAll(['userId', 'name', 'providerType', 'verifiedCapacityBytes', 'usedBytes', 'enabled', 'verified', 'status', 'priority', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'accountRole', 'providerType', 'endpointUrl', 'publicKey', 'hasPrivateKey', 'verifiedCapacityBytes', 'usedBytes', 'fileCount', 'enabled', 'verified', 'status', 'priority', 'lastSyncedAt', 'lastError', 'createdAt', 'updatedAt']) &&
+          isValidProvider(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(providerId) &&
+          isValidProvider(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'accountRole', 'endpointUrl', 'publicKey', 'hasPrivateKey', 'verifiedCapacityBytes', 'usedBytes', 'fileCount', 'enabled', 'verified', 'status', 'priority', 'lastSyncedAt', 'lastError', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(providerId);
+      }
+
+      // Private read-only sharing links
+      match /shares/{shareId} {
+        allow get: if isOwner(userId) && isValidId(shareId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(shareId) &&
+          incoming().keys().hasAll(['userId', 'fileId', 'fileName', 'shareToken', 'passwordProtected', 'readOnly', 'revoked', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'fileId', 'fileName', 'shareToken', 'shareUrl', 'passwordProtected', 'passwordHash', 'readOnly', 'revoked', 'expiresAt', 'createdAt', 'updatedAt']) &&
+          isValidShare(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(shareId) &&
+          isValidShare(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().fileId == existing().fileId &&
+          incoming().shareToken == existing().shareToken &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['revoked', 'passwordProtected', 'passwordHash', 'expiresAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(shareId);
+      }
+
+      // Transfer history (status updatable during retry/completion; deletion never touches files)
+      match /transfers/{transferId} {
+        allow get: if isOwner(userId) && isValidId(transferId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(transferId) &&
+          incoming().keys().hasAll(['userId', 'fileId', 'fileName', 'direction', 'providerId', 'sizeBytes', 'status', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'fileId', 'fileName', 'mimeType', 'thumbnailUrl', 'localCachePath', 'sourceUriString', 'targetFolderId', 'direction', 'providerId', 'accountName', 'sizeBytes', 'status', 'errorMessage', 'createdAt']) &&
+          isValidTransfer(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(transferId) &&
+          isValidTransfer(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'errorMessage', 'providerId', 'accountName', 'sizeBytes', 'fileId', 'localCachePath', 'thumbnailUrl']);
+
+        allow delete: if isOwner(userId) && isValidId(transferId);
+      }
+
+      // Removable recent activity logs (never deletes actual cloud files)
+      match /recent/{recentId} {
+        allow get: if isOwner(userId) && isValidId(recentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(recentId) &&
+          incoming().keys().hasAll(['userId', 'fileId', 'fileName', 'activityType', 'sizeBytes', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'fileId', 'fileName', 'category', 'mimeType', 'sizeBytes', 'activityType', 'storageAccountId', 'localCachePath', 'thumbnailUrl', 'createdAt']) &&
+          isValidRecent(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(recentId);
+      }
+    }
+  }
+}

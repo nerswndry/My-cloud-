@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, preferences, and configurable storage target.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "targetCapacityBytes": { "type": "integer" },
+        "darkThemeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "appLockEnabled": { "type": "boolean" },
+        "biometricEnabled": { "type": "boolean" },
+        "autoLockSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "targetCapacityBytes", "darkThemeMode", "appLockEnabled", "biometricEnabled", "createdAt", "updatedAt"]
+    },
+    "CloudFolder": {
+      "title": "CloudFolder",
+      "description": "Nested folder hierarchy node with optional password-protected private lock.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "parentFolderId": { "type": "string" },
+        "path": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "trashed": { "type": "boolean" },
+        "privateFolder": { "type": "boolean" },
+        "passwordHash": { "type": "string" },
+        "passwordSalt": { "type": "string" },
+        "trashedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "parentFolderId", "path", "favorite", "trashed", "createdAt", "updatedAt"]
+    },
+    "CloudFile": {
+      "title": "CloudFile",
+      "description": "Permanent file-location record mapping each file to its exact Default or Extra storage account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "folderId": { "type": "string" },
+        "category": { "type": "string", "enum": ["PHOTOS", "VIDEOS", "MUSIC", "DOCUMENTS", "APK", "MOVIES", "OTHER"] },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "sha256Hash": { "type": "string" },
+        "providerId": { "type": "string" },
+        "storageProvider": { "type": "string" },
+        "storageAccountId": { "type": "string" },
+        "providerFileId": { "type": "string" },
+        "providerFilePath": { "type": "string" },
+        "remoteUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "localCachePath": { "type": "string" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "storageVerified": { "type": "boolean" },
+        "originalUncompressed": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "trashed": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "playbackPositionMs": { "type": "integer" },
+        "lastOpenedAt": { "type": "string", "format": "date-time" },
+        "trashedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "folderId", "category", "mimeType", "sizeBytes", "sha256Hash", "providerId", "storageVerified", "originalUncompressed", "favorite", "trashed", "playbackPositionMs", "createdAt", "updatedAt"]
+    },
+    "StorageProviderConfig": {
+      "title": "StorageProviderConfig",
+      "description": "Independent Default or Extra storage account metadata (private API keys stored exclusively on backend).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "accountRole": { "type": "string", "enum": ["DEFAULT", "EXTRA", "DEVICE"] },
+        "providerType": { "type": "string", "enum": ["IMAGEKIT", "CLOUD_S3", "GOOGLE_DRIVE", "CUSTOM_PROXY", "DEVICE_VAULT"] },
+        "endpointUrl": { "type": "string" },
+        "publicKey": { "type": "string" },
+        "hasPrivateKey": { "type": "boolean" },
+        "verifiedCapacityBytes": { "type": "integer" },
+        "usedBytes": { "type": "integer" },
+        "fileCount": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["CONNECTED", "NEEDS_CONFIG", "EXHAUSTED", "UNAVAILABLE", "DISCONNECTED"] },
+        "priority": { "type": "integer" },
+        "lastSyncedAt": { "type": "string", "format": "date-time" },
+        "lastError": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "providerType", "verifiedCapacityBytes", "usedBytes", "enabled", "verified", "status", "priority", "createdAt", "updatedAt"]
+    },
+    "ShareLink": {
+      "title": "ShareLink",
+      "description": "Private read-only sharing link with optional password hash, expiry, and revocation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "shareToken": { "type": "string" },
+        "shareUrl": { "type": "string" },
+        "passwordProtected": { "type": "boolean" },
+        "passwordHash": { "type": "string" },
+        "readOnly": { "type": "boolean" },
+        "revoked": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileId", "fileName", "shareToken", "passwordProtected", "readOnly", "revoked", "createdAt", "updatedAt"]
+    },
+    "TransferLog": {
+      "title": "TransferLog",
+      "description": "Upload/download history metadata (deleting never deletes original cloud files).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "localCachePath": { "type": "string" },
+        "sourceUriString": { "type": "string" },
+        "targetFolderId": { "type": "string" },
+        "direction": { "type": "string", "enum": ["UPLOAD", "DOWNLOAD"] },
+        "providerId": { "type": "string" },
+        "accountName": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED", "PENDING", "IN_PROGRESS", "CANCELLED"] },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileId", "fileName", "direction", "providerId", "sizeBytes", "status", "createdAt"]
+    },
+    "RecentActivity": {
+      "title": "RecentActivity",
+      "description": "Recent opened/uploaded/downloaded activity record (removing never deletes original cloud files).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "category": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "activityType": { "type": "string", "enum": ["OPENED", "UPLOADED", "DOWNLOADED"] },
+        "storageAccountId": { "type": "string" },
+        "localCachePath": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileId", "fileName", "activityType", "sizeBytes", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-private profile and preferences."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/CloudFolder" },
+      "description": "Nested cloud folder hierarchy including private password-locked folders."
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/CloudFile" },
+      "description": "Permanent file-to-storage-account mappings."
+    },
+    "/users/{userId}/providers/{providerId}": {
+      "schema": { "$ref": "#/entities/StorageProviderConfig" },
+      "description": "Default and Extra ImageKit account metadata (no private keys)."
+    },
+    "/users/{userId}/shares/{shareId}": {
+      "schema": { "$ref": "#/entities/ShareLink" },
+      "description": "Private read-only sharing links."
+    },
+    "/users/{userId}/transfers/{transferId}": {
+      "schema": { "$ref": "#/entities/TransferLog" },
+      "description": "Upload and download history records."
+    },
+    "/users/{userId}/recent/{recentId}": {
+      "schema": { "$ref": "#/entities/RecentActivity" },
+      "description": "Removable recent file activity entries."
+    }
+  }
+}
